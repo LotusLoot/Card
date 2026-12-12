@@ -604,6 +604,9 @@ nav.tabs button.mid .dot{top:-18px;right:calc(50% - 32px)}
 .card.shiny::after,.pkart::before,.btn:not(.alt):not(:disabled)::after,.tcard:not(.lock)::before,.play:not(:disabled):not(.idle)::after{inset:0 auto 0 0;width:260%;background-size:100% 100%}
 .bigpack:not(.tear) .pkart{overflow:hidden}
 .bigpack.tear .pkart::before{display:none}
+.upd{display:grid;gap:10px}
+.upd b{color:var(--gold)}
+.upd ul{margin:8px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.45}
 </style>
 <nav class="tabs" id="tabs">
   <button data-a="tab" data-v="table" class="on"><span class="ic">♠</span>테이블</button>
@@ -1226,10 +1229,22 @@ function vDeck(){
   <h3>카드 편성</h3><div class="seg suits4">${SU.map(s=>`<button class="${deckSuit===s?'on':''} ${isRed(s)?'r':''}" data-a="dsuit" data-v="${s}">${SYM[s]} <small>×${sAvg(s)}</small></button>`).join('')}</div>
   <div class="dslots">${RK.map(r=>{const k=kOf(deckSuit,r),sl=slot(k);return `<button data-a="modal" data-v="slot|${k}" aria-label="${r} ${SN[deckSuit]} 버전 고르기">${card({s:deckSuit,r,p:sl.p,sh:!!sl.s,m:cm(sl.p,sl.s)},'','','span')}${canUp(k)?'<i class="upg">▲</i>':''}<span>${verName(sl.p,sl.s)}</span></button>`}).join('')}</div>`;
 }
+/* 업데이트 로그: 새 업데이트는 맨 위에 추가 */
+const UPDATES=[
+  {d:'12월 12일',items:[
+    '조커가 조금 더 잘 나와요 (카드 한 장당 0.2% → 0.35%)',
+    '카드팩 화면 글씨를 다듬었어요 (팩 배수 글씨, NEW · 덱 장착 표시)',
+    '카드팩을 열 때 끊기던 문제를 고쳤어요',
+    '사람 대전에서도 동네 테이블을 골라요. 연습 칩으로 하고, 이기면 50 × 인원수 기준으로 받아요',
+    '포커 족보 설명을 넣었어요 (카드 예시, 게임 중 족보 보기 버튼)',
+    '첫 온라인 버전! 방 코드 대전, 구글 로그인, 랭킹'
+  ]}
+];
+const updatesHTML=()=>`<h3>업데이트 로그</h3><div class="upd">${UPDATES.map(u=>`<div class="panel"><b>${u.d}</b><ul>${u.items.map(x=>`<li>${x}</li>`).join('')}</ul></div>`).join('')}</div>`;
 function vRank(){
   const st=[['도감',`${dexAll()}장`],['반짝이',`${shinyAll()}장`],['블랙잭 최고 연승',S.best.bj],['포커 최고 연승',S.best.pk],['깐 카드팩',`${S.st.packs}개`],['한 판 최고 수익',fmt(S.st.big)],['플레이한 판',S.st.games],['가진 돈',fmt(S.money)]];
   return `<h2>내 기록</h2><div class="stats">${st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
-  ${rankHTML()}`;
+  ${rankHTML()}${updatesHTML()}`;
 }
 const HANDEX=[
   ['하이카드','아무 족보도 없을 때예요. 가장 높은 카드로 비교해요.','AS JD 8C 5H 2S'],
