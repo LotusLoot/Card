@@ -173,7 +173,7 @@ h3{font-size:22px;margin:24px 0 10px}
 .pkart .nm{position:relative;font-family:'Black Han Sans',sans-serif;font-size:34px;color:#1d1d24;text-shadow:0 1px 0 rgba(255,255,255,.6)}
 .pkart .su{position:absolute;inset:10px;display:flex;justify-content:space-between;align-items:flex-start;font-size:26px;color:rgba(0,0,0,.35)}
 .pkart .su span:nth-child(2n){color:rgba(190,20,40,.45)}
-.pkart .x{position:absolute;bottom:10px;right:12px;white-space:nowrap;font-family:'Black Han Sans',sans-serif;font-size:22px;color:#1d1d24}
+.pkart .pmul{position:absolute;bottom:10px;right:12px;white-space:nowrap;font-family:'Black Han Sans',sans-serif;font-size:22px;color:#1d1d24}
 .pk ul{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:14px;color:var(--mute)}
 .pk ul b{color:var(--ink)}
 .prog{height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
@@ -187,8 +187,9 @@ h3{font-size:22px;margin:24px 0 10px}
 .flip .f,.flip .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .flip .f{transform:rotateY(180deg)}
 .flip .card{--w:inherit;width:100%}
-.tag{font-size:13px;font-weight:900;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.12);visibility:hidden}
+.tag{font-size:12px;font-weight:900;line-height:1.25;padding:3px 8px;border-radius:10px;text-align:center;white-space:nowrap;background:rgba(255,255,255,.12);visibility:hidden}
 .flip.on .tag{visibility:visible}
+.tag small{display:block;font-size:11px;font-weight:700;opacity:.85}
 .tag.new{background:#2ecc71;color:#05301a}
 .tag.dup{background:rgba(255,255,255,.15)}
 .tag.sh{background:linear-gradient(90deg,#ff8ad8,#7fe3ff);color:#2a0a33}
@@ -994,8 +995,8 @@ function buyPack(pid){
 function tagHTML(c){
   if(c.tag==='jk')return '<span class="tag jk">조커 획득!</span>';
   if(c.tag==='dup')return `<span class="tag dup">중복 +${fmt(c.val)}</span>`;
-  if(c.tag==='sh')return `<span class="tag sh">반짝이 NEW${c.up?' · 덱 장착':''}</span>`;
-  return `<span class="tag new">NEW${c.up?' · 덱 장착':''}</span>`;
+  if(c.tag==='sh')return `<span class="tag sh">반짝이 NEW${c.up?'<small>덱 장착</small>':''}</span>`;
+  return `<span class="tag new">NEW${c.up?'<small>덱 장착</small>':''}</span>`;
 }
 function renderOpen(){
   const el=$('#ovl');
@@ -1006,7 +1007,7 @@ function renderOpen(){
   if(OPEN.stage==='pack'){
     el.innerHTML=`<div class="ov pkov" role="dialog" aria-label="${p.name} 뜯기"><div class="rays slow ${rare}"></div>
       <h2>${p.name}</h2>
-      <button class="bigpack ${rare} ${OPEN.tearing?'tear':''}" data-a="tear" aria-label="팩 뜯기"><span class="pkart ${OPEN.pid}"><span class="ptop"></span><span class="su"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></span><span class="nm">${p.name}</span><span class="x">카드 ×${p.mult}</span></span></button>
+      <button class="bigpack ${rare} ${OPEN.tearing?'tear':''}" data-a="tear" aria-label="팩 뜯기"><span class="pkart ${OPEN.pid}"><span class="ptop"></span><span class="su"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></span><span class="nm">${p.name}</span><span class="pmul">카드 ×${p.mult}</span></span></button>
       <p class="hint">${OPEN.tearing?'':'팩을 눌러서 뜯어요'}</p>${OPEN.tearing?'<div class="flash"></div>':''}</div>`;
     return;
   }
@@ -1188,7 +1189,7 @@ function vGame(){
 }
 function vPacks(){
   return `<h2>카드팩</h2><p class="mute" style="margin-top:-4px">한 팩에 5장. 팩마다 53장(52장 + 조커 1장)이고, 조커는 아주 드물게 딱 한 번 나와요. 반짝이는 배수가 1.5배예요.</p>
-  <div class="packs">${PACKS.map(p=>{const d=dexPack(p.id);return `<div class="pk"><div class="pkart ${p.id}"><div class="su"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></div><span class="nm">${p.name}</span><span class="x">카드 ×${p.mult}</span></div>
+  <div class="packs">${PACKS.map(p=>{const d=dexPack(p.id);return `<div class="pk"><div class="pkart ${p.id}"><div class="su"><span>♠</span><span>♥</span><span>♣</span><span>♦</span></div><span class="nm">${p.name}</span><span class="pmul">카드 ×${p.mult}</span></div>
     <ul><li>도감 <b>${d} / 53</b></li><li>조커 <b>${owned(p.id,'JK')?'획득함':'아직 없음'}</b></li><li>중복은 <b>${fmt(p.dup)}</b>으로 바뀜 (반짝이 중복은 3배)</li></ul>
     <div class="prog"><i style="width:${d/53*100}%"></i></div>
     <button class="btn" data-a="buy" data-v="${p.id}" ${S.money<p.price?'disabled':''}><span class="coin"></span>${fmt(p.price)} 까기</button></div>`}).join('')}</div>
