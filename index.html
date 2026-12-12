@@ -356,9 +356,9 @@ nav.tabs button.mid.on::before{display:none}
 nav.tabs button.mid .dot{top:-18px;right:calc(50% - 32px)}
 
 .stage{margin:0 0 16px}
-.felt{position:relative;height:210px;margin:12px;border-radius:50%/44%;display:grid;place-items:center;overflow:hidden;background:radial-gradient(80% 70% at 50% 45%,color-mix(in srgb,var(--felt) 72%,#fff 28%),var(--felt) 55%,var(--felt2));box-shadow:0 0 0 8px #4a2a12,0 0 0 10px #c9962e,0 0 0 13px #2a160a,0 18px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(0,0,0,.45)}
+.felt{position:relative;min-height:210px;margin:12px;border-radius:50%/44%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:0 26px 26px;overflow:hidden;background:radial-gradient(80% 70% at 50% 45%,color-mix(in srgb,var(--felt) 72%,#fff 28%),var(--felt) 55%,var(--felt2));box-shadow:0 0 0 8px #4a2a12,0 0 0 10px #c9962e,0 0 0 13px #2a160a,0 18px 40px rgba(0,0,0,.5),inset 0 0 60px rgba(0,0,0,.45)}
 .felt::after{content:'';position:absolute;inset:14px;border-radius:50%/44%;border:1.5px dashed rgba(245,197,66,.28);pointer-events:none}
-.felt .logo{text-align:center;display:grid;gap:4px;position:relative;z-index:1;margin-top:34px}
+.felt .logo{text-align:center;display:grid;gap:4px;position:relative;z-index:1;margin-top:76px}
 .felt .logo b{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:clamp(36px,11vw,56px);line-height:1;background:linear-gradient(#fff6c8,#f5c542 55%,#c98d10);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 3px 0 rgba(0,0,0,.45))}
 .felt .logo span{font-weight:700;color:rgba(255,255,255,.75);font-size:14px}
 .dealer{position:absolute;top:22px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:flex-end}
@@ -366,8 +366,8 @@ nav.tabs button.mid .dot{top:-18px;right:calc(50% - 32px)}
 .chipstack::after{content:'';position:absolute;left:30%;top:22%;width:40%;height:56%;border-radius:50%;background:radial-gradient(ellipse at 40% 35%,rgba(255,255,255,.35),transparent 70%)}
 .chipstack.c2{--c:#1f5fe0;--d:#123a8c;box-shadow:inset 0 -1px 0 rgba(0,0,0,.25),0 3px 0 var(--d),0 5px 0 var(--s),0 7px 0 var(--d),0 13px 8px rgba(0,0,0,.4);margin-bottom:6px}
 .chipstack.c3{--c:#1c1c1c;--d:#000;--s:#f5c542;box-shadow:inset 0 -1px 0 rgba(255,255,255,.15),0 3px 0 var(--d),0 5px 0 var(--s),0 7px 0 var(--d),0 10px 0 var(--c),0 12px 0 var(--d),0 14px 0 var(--s),0 16px 0 var(--d),0 19px 0 var(--c),0 21px 0 var(--d),0 23px 0 var(--s),0 25px 0 var(--d),0 31px 10px rgba(0,0,0,.4);margin-bottom:25px}
-.stbadges{position:absolute;bottom:22px;left:0;right:0;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:0 30px}
-.sb{padding:3px 10px;border-radius:99px;background:rgba(0,0,0,.35);font-size:13px;font-weight:700;color:rgba(255,255,255,.7)}
+.stbadges{position:relative;z-index:1;margin-top:10px;display:flex;justify-content:center;gap:5px;flex-wrap:wrap}
+.sb{padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.35);font-size:12.5px;white-space:nowrap;font-weight:700;color:rgba(255,255,255,.7)}
 .sb b{color:#fff}
 .sb.fire b{color:#ffb14a}
 .gpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -1232,6 +1232,7 @@ function vDeck(){
 /* 업데이트 로그: 새 업데이트는 맨 위에 추가 */
 const UPDATES=[
   {d:'12월 12일',items:[
+    '첫 화면 테이블에서 기록 배지가 "블랙잭 · 혼자 모드" 글씨를 덮던 문제를 고쳤어요',
     '조커가 조금 더 잘 나와요 (카드 한 장당 0.2% → 0.35%)',
     '카드팩 화면 글씨를 다듬었어요 (팩 배수 글씨, NEW · 덱 장착 표시)',
     '카드팩을 열 때 끊기던 문제를 고쳤어요',
