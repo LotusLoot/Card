@@ -1306,6 +1306,7 @@ function vDeck(){
 /* 업데이트 로그: 새 업데이트는 맨 위에 추가 */
 const UPDATES=[
   {d:'12월 12일',items:[
+    '구글 로그인을 안 해도 랭킹에 올라가요',
     "게임 이름이 「연진's 카지노」로 바뀌었어요",
     '조커 연출이 엄청 화려해졌어요! 조커를 뽑으면 직접 확인해 보세요',
     '첫 화면 테이블에서 기록 배지가 "블랙잭 · 혼자 모드" 글씨를 덮던 문제를 고쳤어요',
@@ -1493,7 +1494,7 @@ function cloudSave(now){
   if(!ON.ok)return;clearTimeout(csT);
   csT=setTimeout(()=>{
     ON.db.ref(`users/${ON.uid}/save`).set(JSON.parse(JSON.stringify(S))).catch(()=>{});
-    if(!isAnon())ON.db.ref('ranks/'+ON.uid).set({name:myName(),dex:dexAll(),streak:Math.max(S.best.bj,S.best.pk),bj:S.best.bj,pk:S.best.pk,t:Date.now()}).catch(()=>{});
+    ON.db.ref('ranks/'+ON.uid).set({name:myName(),dex:dexAll(),streak:Math.max(S.best.bj,S.best.pk),bj:S.best.bj,pk:S.best.pk,t:Date.now()}).catch(()=>{});
   },now?0:1500);
 }
 async function gLogin(){
@@ -1502,7 +1503,7 @@ async function gLogin(){
   try{await firebase.auth().currentUser.linkWithPopup(p);ON.user=firebase.auth().currentUser;toast('구글 계정과 연결했어요');cloudSave(true);}
   catch(e){
     if(e.code==='auth/credential-already-in-use'||e.code==='auth/email-already-in-use'){
-      try{ON.forceRemote=true;await firebase.auth().signInWithCredential(e.credential);toast('구글 계정의 기록을 불러왔어요');}catch(x){toast('로그인하지 못했어요');}
+      try{ON.forceRemote=true;const old=ON.uid;await ON.db.ref('ranks/'+old).remove().catch(()=>{});await firebase.auth().signInWithCredential(e.credential);toast('구글 계정의 기록을 불러왔어요');}catch(x){toast('로그인하지 못했어요');}
     }else if(/popup|operation-not-supported/.test(e.code||''))firebase.auth().currentUser.linkWithRedirect(p);
     else toast('로그인하지 못했어요 ('+(e.code||'?')+')');
   }
@@ -1849,11 +1850,11 @@ function rankHTML(){
   if(!ON.ok)return `<p class="mute">${ON.err==='offline'?'도감 랭킹과 최고 연승 랭킹은 GitHub 버전(온라인)에서 볼 수 있어요.':'온라인에 연결하면 랭킹이 보여요.'}</p>`;
   const R=ON.rank;
   const list=(a,k,u)=>`<ol class="rk">${a.map((x,i)=>`<li class="${x.id===ON.uid?'me':''}"><span class="n">${i+1}</span><b>${esc(x.name)}</b><span>${x[k]}${u}</span></li>`).join('')||'<li class="mute">아직 아무도 없어요</li>'}</ol>`;
-  return `<h3>랭킹 <button class="btn alt sm" data-a="rank-reload">새로고침</button></h3>${isAnon()?'<p class="mute">구글 로그인하면 내 기록이 랭킹에 올라가요. 설정(⚙)에서 할 수 있어요.</p>':''}${!R||R.loading?'<p class="mute">불러오는 중…</p>':R.err?'<p class="mute">랭킹을 불러오지 못했어요.</p>':`<div class="rkwrap"><div><h4>도감</h4>${list(R.dex,'dex','장')}</div><div><h4>최고 연승</h4>${list(R.streak,'streak','연승')}</div></div>`}`;
+  return `<h3>랭킹 <button class="btn alt sm" data-a="rank-reload">새로고침</button></h3>${isAnon()?'<p class="mute">게스트도 랭킹에 올라가요. 구글 로그인하면 다른 기기에서도 같은 기록으로 이어 할 수 있어요.</p>':''}${!R||R.loading?'<p class="mute">불러오는 중…</p>':R.err?'<p class="mute">랭킹을 불러오지 못했어요.</p>':`<div class="rkwrap"><div><h4>도감</h4>${list(R.dex,'dex','장')}</div><div><h4>최고 연승</h4>${list(R.streak,'streak','연승')}</div></div>`}`;
 }
 function accountHTML(){
   if(!ON.ok)return `<p class="mute">${ON.err==='offline'?'온라인 기능(구글 로그인, 대전, 랭킹)은 GitHub 버전에서 쓸 수 있어요.':'온라인에 연결하는 중이에요.'}</p>`;
-  return `<h3 style="font-size:20px;margin-top:0">계정</h3><p>${isAnon()?'지금은 <b>게스트</b>로 플레이 중이에요. 구글로 로그인하면 다른 기기에서도 이어 하고 랭킹에 올라가요.':`<b>${esc(ON.user.email||'구글 계정')}</b>으로 로그인했어요.`}</p><div class="row">${isAnon()?'<button class="btn" data-a="glogin">구글로 로그인</button>':'<button class="btn alt" data-a="glogout">로그아웃</button>'}</div><h3 style="font-size:20px">이름</h3><div class="join" style="margin-top:0"><input id="nmin" maxlength="10" value="${esc(myName())}" aria-label="이름"><button class="btn" data-a="setname">저장</button></div>`;
+  return `<h3 style="font-size:20px;margin-top:0">계정</h3><p>${isAnon()?'지금은 <b>게스트</b>로 플레이 중이에요. 게스트도 랭킹에 올라가요. 구글로 로그인하면 다른 기기에서도 이어 할 수 있어요.':`<b>${esc(ON.user.email||'구글 계정')}</b>으로 로그인했어요.`}</p><div class="row">${isAnon()?'<button class="btn" data-a="glogin">구글로 로그인</button>':'<button class="btn alt" data-a="glogout">로그아웃</button>'}</div><h3 style="font-size:20px">이름</h3><div class="join" style="margin-top:0"><input id="nmin" maxlength="10" value="${esc(myName())}" aria-label="이름"><button class="btn" data-a="setname">저장</button></div>`;
 }
 window.__dbg=()=>({ON,S,G});
 onInit();
