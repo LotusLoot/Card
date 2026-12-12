@@ -578,6 +578,20 @@ nav.tabs button.mid .dot{top:-18px;right:calc(50% - 32px)}
 .rk li.me{box-shadow:inset 0 0 0 2px var(--gold)}
 .rk .n{font-family:'Black Han Sans',sans-serif;color:var(--gold)}
 </style>
+<style>
+.hlist{display:grid;gap:8px}
+.hrow{padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.28);display:grid;gap:6px}
+.ht{display:flex;align-items:center;gap:8px}
+.ht b{font-size:16px;flex:1}
+.hn{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:900;background:rgba(255,255,255,.12)}
+.hp{font-family:'Black Han Sans',sans-serif;font-size:18px;color:var(--gold)}
+.hp.l{color:#ff8a94;font-size:15px}
+.hrow p{margin:0;font-size:14px;color:var(--mute)}
+.hc{display:flex;gap:5px;flex-wrap:wrap}
+.hc .card{box-shadow:0 2px 4px rgba(0,0,0,.35)}
+.pile{flex-wrap:wrap}
+.hbtn{margin-left:auto}
+</style>
 <nav class="tabs" id="tabs">
   <button data-a="tab" data-v="table" class="on"><span class="ic">♠</span>테이블</button>
   <button data-a="tab" data-v="dex"><span class="ic">♥</span>도감<i class="dot" id="dot-dex" hidden></i></button>
@@ -884,7 +898,7 @@ const TUT={
   ]},
   pk:{name:'포커 족보와 진행',icon:'♦',steps:[
     ['진행 순서',()=>`<div class="tflow"><span>4장<small>받기</small></span>→<span>1장<small>버리기</small></span>→<span>7장<small>채우기</small></span></div>`,'4장을 받고 1장을 버린 뒤, 한 장씩 받아 7장을 채워요. 그중 가장 좋은 5장으로 족보를 만들어요.'],
-    ['족보 (아래로 갈수록 강해요)',()=>`<div class="hands">${HANDS.map(([n,d,e])=>`<div><b>${n}</b><span>${d}</span><small>${e}</small></div>`).join('')}</div>`,'아무것도 없으면 하이카드예요.'],
+    ['족보 (아래로 갈수록 강해요)',()=>`<div class="hands">${HANDS.map(([n,d,e])=>`<div><b>${n}</b><span>${d}</span><small>${e}</small></div>`).join('')}</div>`,'아무것도 없으면 하이카드예요. 게임 중에도 "족보 보기" 버튼으로 카드 예시와 함께 볼 수 있어요.'],
     ['혼자 모드 배당',()=>`<div class="tlist">${PKN.slice(1).map((n,i)=>`<span>${n} ${PKPAY[i+1]===1?'본전':'×'+PKPAY[i+1]}</span>`).join('')}</div>`,'족보만 맞추면 배당대로 받아요. 하이카드는 판돈을 잃어요.'],
   ]},
   pkbet:{name:'포커 베팅 (AI 모드)',icon:'♣',steps:[
@@ -1151,7 +1165,7 @@ function vGame(){
       <div class="acts"><button class="btn" data-a="again" ${S.money<t.stake?'disabled':''}>한 판 더</button><button class="btn alt" data-a="exit">테이블 나가기</button></div></div>`;
   }
   return `<section class="game ${g.done?'over '+g.res.kind:''}"><div class="gbar"><button class="help" data-a="modal" data-v="tut|${bj?'bj':g.mode==='ai'?'pkbet':'pk'}" aria-label="도움말">?</button><span><b>${t.name}</b> · ${bj?'블랙잭':'포커'} ${g.mode==='ai'?(g.ais.length?`AI ${g.ais.length}명`:'딜러 1:1'):'혼자'}</span><span>판돈 <b>${fmt(t.stake)}</b>${t.id==='town'?' (50 기준)':''}</span><span class="${S.streak[g.game]>=2?'fire':''}">연승 <b>${S.streak[g.game]}</b></span></div>
-    ${g.mode==='ai'?seatsHTML():''}<div class="pile">${card(null,'34px')}<span>덱 ${g.deck.length}장 · 조커 ${g.deck.filter(c=>c.joker).length}장</span></div>
+    ${g.mode==='ai'?seatsHTML():''}<div class="pile">${card(null,'34px')}<span>덱 ${g.deck.length}장 · 조커 ${g.deck.filter(c=>c.joker).length}장</span>${bj?'':'<button class="btn alt sm hbtn" data-a="modal" data-v="hands">족보 보기</button>'}</div>
     <div class="hand ${handCls}">${hand}</div>${center}<div class="note">${g.note||''}</div>${extra}<div class="acts">${acts}</div>${res}</section>
     ${g.done?'':`<h3>능력</h3>${abilList(g.game)}`}`;
 }
@@ -1199,6 +1213,22 @@ function vRank(){
   return `<h2>내 기록</h2><div class="stats">${st.map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}</div>
   ${rankHTML()}`;
 }
+const HANDEX=[
+  ['하이카드','아무 족보도 없을 때예요. 가장 높은 카드로 비교해요.','AS JD 8C 5H 2S'],
+  ['원페어','같은 숫자 2장이에요.','7S 7H KD 9C 4S'],
+  ['투페어','같은 숫자 2장이 두 쌍이에요.','7S 7H KD KC 4S'],
+  ['트리플','같은 숫자 3장이에요.','QS QH QD 8C 3S'],
+  ['스트레이트','숫자 5개가 이어져요. 문양은 달라도 돼요. A-2-3-4-5도 돼요.','5C 6D 7S 8H 9C'],
+  ['플러시','같은 문양 5장이에요. 숫자는 안 이어져도 돼요.','2H 6H 9H JH KH'],
+  ['풀하우스','트리플 + 원페어예요.','JS JH JD 4C 4S'],
+  ['포카드','같은 숫자 4장이에요.','AS AH AD AC 7S'],
+  ['스트레이트 플러시','같은 문양으로 숫자 5개가 이어져요.','5S 6S 7S 8S 9S'],
+  ['로열 플러시','같은 문양 10-J-Q-K-A. 가장 강한 족보예요.','10D JD QD KD AD']
+];
+function handsHTML(){
+  return `<div class="hlist">${HANDEX.map(([n,d,ex],i)=>`<div class="hrow"><div class="ht"><span class="hn">${10-i}</span><b>${n}</b><span class="hp ${PKPAY[i]?'':'l'}">${PKPAY[i]?(PKPAY[i]===1?'본전':'×'+PKPAY[i]):'잃음'}</span></div><p>${d}</p><div class="hc">${ex.split(' ').map(x=>card({s:x.slice(-1),r:x.slice(0,-1),p:'base',m:1},'','nom','span','style="--w:36px"')).join('')}</div></div>`).reverse().join('')}</div>
+  <p class="mute" style="font-size:14px;margin:10px 0 0">위로 갈수록 강해요. 7장 중 가장 좋은 5장으로 족보를 만들어요. AI·사람 대전에서 같은 족보끼리는 더 높은 숫자가 이겨요. 오른쪽 배당은 혼자 모드 기준이에요.</p>`;
+}
 function renderModal(){
   const el=$('#mdl');if(!MODAL){el.innerHTML='';return}
   let h='',title='';const M=MODAL;
@@ -1207,7 +1237,7 @@ function renderModal(){
     const bj=[['블랙잭 (처음 2장 21)','×8'],['21','×5'],['20','×4'],['19','×3'],['18','×2'],['17','×1.5'],['16','본전'],['15 이하 · 버스트','잃음']];
     const pk=PKN.map((n,i)=>[n,PKPAY[i]?(PKPAY[i]===1?'본전':'×'+PKPAY[i]):'잃음']).reverse();
     const tb=a=>`<div class="paytbl">${a.map(([x,y])=>`<div class="${y==='잃음'?'l':''}"><span>${x}</span><b>${y}</b></div>`).join('')}</div>`;
-    h=`<div class="seg" style="margin-bottom:10px"><button class="${M.g==='bj'?'on':''}" data-a="mg" data-v="bj">블랙잭</button><button class="${M.g==='pk'?'on':''}" data-a="mg" data-v="pk">포커</button></div>${tb(M.g==='bj'?bj:pk)}<p class="mute" style="font-size:14px">받는 돈 = 판돈 × 배당 × 카드 배수 합 ÷ 기준 장수 (포커 5장, 블랙잭 3장, 블랙잭은 2장). 기본 카드로만 이기면 표에 적힌 배당 그대로예요.</p><div class="panel" style="font-size:14px"><b>AI 모드</b><p style="margin:6px 0 0">${M.g==='bj'?'딜러를 이기면 판돈 ×2, 블랙잭으로 이기면 ×2.5, 비기면 본전이에요. 내 카드들의 평균 배수를 곱하고, 같이 앉은 AI보다 많이 따면 1등 보너스 ×1.2가 붙어요.':'카드를 받을 때마다 체크·벳·콜·레이즈·폴드·올인으로 베팅해요. 끝까지 남아 족보가 가장 높으면 판돈 합계 × 내 최고 5장의 평균 배수를 받아요.'}</p></div>`}
+    h=`<div class="seg" style="margin-bottom:10px"><button class="${M.g==='bj'?'on':''}" data-a="mg" data-v="bj">블랙잭</button><button class="${M.g==='pk'?'on':''}" data-a="mg" data-v="pk">포커</button></div>${M.g==='bj'?tb(bj):handsHTML()}<p class="mute" style="font-size:14px">받는 돈 = 판돈 × 배당 × 카드 배수 합 ÷ 기준 장수 (포커 5장, 블랙잭 3장, 블랙잭은 2장). 기본 카드로만 이기면 표에 적힌 배당 그대로예요.</p><div class="panel" style="font-size:14px"><b>AI 모드</b><p style="margin:6px 0 0">${M.g==='bj'?'딜러를 이기면 판돈 ×2, 블랙잭으로 이기면 ×2.5, 비기면 본전이에요. 내 카드들의 평균 배수를 곱하고, 같이 앉은 AI보다 많이 따면 1등 보너스 ×1.2가 붙어요.':'카드를 받을 때마다 체크·벳·콜·레이즈·폴드·올인으로 베팅해요. 끝까지 남아 족보가 가장 높으면 판돈 합계 × 내 최고 5장의 평균 배수를 받아요.'}</p></div>`}
   else if(M.t==='card'){
     const p=M.p,k=M.k,e=S.col[p][k]||{},own=!!(e.n||e.s);
     if(S.newc[p]&&S.newc[p][k]){delete S.newc[p][k];save();}
@@ -1222,6 +1252,7 @@ function renderModal(){
     h=`<div class="verlist">${vs.map(x=>{const on=x.p===sl.p&&!!x.s===!!sl.s;return `<button class="${on?'on':''}" data-a="equip" data-v="${x.p}|${x.s?1:0}">${card({s,r,p:x.p,sh:!!x.s,m:cm(x.p,x.s)},'','','span',`style="--w:70px"`)}${verName(x.p,x.s)}${on?' ✓':''}</button>`}).join('')}</div>${vs.length===1?'<p class="mute" style="font-size:14px">아직 기본 카드만 있어요. 카드팩에서 이 카드를 뽑으면 더 좋은 버전을 낄 수 있어요.</p>':''}`;}
   else if(M.t==='tut'){const T=TUT[M.id],st=T.steps[M.step],n=T.steps.length;title=T.name;
     h=`<div class="tut"><div class="tart">${st[1]()}</div><h4>${st[0]}</h4><p>${st[2]}</p><div class="tdots">${T.steps.map((_,i)=>`<i class="${i===M.step?'on':''}"></i>`).join('')}</div><div class="row tnav">${M.step?'<button class="btn alt" data-a="tstep" data-v="-1">이전</button>':''}${M.step<n-1?'<button class="btn" data-a="tstep" data-v="1">다음</button>':'<button class="btn" data-a="tdone">알겠어요!</button>'}</div></div>`;}
+  else if(M.t==='hands'){title='포커 족보';h=handsHTML();}
   else if(M.t==='tutlist'){title='튜토리얼';h=`<div class="tlist2">${Object.entries(TUT).map(([k,T])=>`<button data-a="modal" data-v="tut|${k}"><span>${T.icon}</span><b>${T.name}</b><small>${T.steps.length}단계${S.tut[k]?' · 봤어요':''}</small></button>`).join('')}</div>`;}
   else if(M.t==='set'){title='설정';
     h=`${accountHTML()}<h3 style="font-size:20px">데이터</h3><p class="mute">${ON.ok?'온라인에 자동으로 저장돼요.':'데이터는 이 브라우저에만 저장돼요.'}</p>${resetAsk?`<p style="font-weight:700">정말 처음부터 다시 할까요? 돈, 도감, 덱, 기록이 모두 사라져요.</p><div class="row"><button class="btn red" data-a="reset-yes">초기화</button><button class="btn alt" data-a="reset-no">취소</button></div>`:`<button class="btn alt" data-a="reset">데이터 초기화</button>`}`;}
@@ -1693,7 +1724,7 @@ function vPvpTable(over){
     res=`<div class="res ${r.won?'win':r.refund?'draw':'lose'}"><h3>${r.won?'승리!':r.refund?'무승부':'패배'}</h3><div class="gain">${m.friendly?(r.won?'WIN':'—'):(r.profit>0?'+':'')+fmt(r.profit)}</div><ul class="calc">${calc.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
   }
   return `<section class="game ${done&&ON.res?'over '+(ON.res.won?'win':'lose'):''}"><div class="gbar"><span><b>${bj?'블랙잭':'포커'}</b> · 사람 ${arr(g.seats).length}명</span><span>판돈 합계 <b>${fmt(g.pot)}</b></span>${bj?'':`<span>내가 건 돈 <b>${fmt((g.put||{})[ON.uid]||0)}</b></span>`}</div>
-    ${seatsH}<div class="hand ${bj?'':'seven'}">${hand}</div>${center}<div class="note">${!done&&!bj&&g.log&&!myTurnBet()?esc(g.log)+(note?' · ':''):''}${note}</div>${extra}<div class="acts">${acts}</div>${res}</section>`;
+    ${seatsH}${bj?'':'<div class="pile" style="justify-content:flex-end"><button class="btn alt sm" data-a="modal" data-v="hands">족보 보기</button></div>'}<div class="hand ${bj?'':'seven'}">${hand}</div>${center}<div class="note">${!done&&!bj&&g.log&&!myTurnBet()?esc(g.log)+(note?' · ':''):''}${note}</div>${extra}<div class="acts">${acts}</div>${res}</section>`;
 }
 
 function rankHTML(){
