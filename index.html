@@ -1413,7 +1413,8 @@ const bestJoker=()=>{let b='';PACKS.forEach(p=>{if(owned(p.id,'JK')&&S.jok[p.id]
 const meEntry=()=>({name:myName(),ready:false,jk:bestJoker(),t:Date.now()});
 const isHost=()=>ON.meta&&ON.meta.host===ON.uid;
 const seatsOf=()=>Object.entries(ON.players).sort((a,b)=>a[1].t-b[1].t).map(x=>x[0]);
-let pvpTable='silver',pvpMax=2;
+let pvpTable='town',pvpMax=2;
+const freeRoom=m=>!!m&&(m.friendly||m.table==='town'),isTown=m=>!!m&&!m.friendly&&m.table==='town';
 async function createRoom(friendly){
   if(!ON.ok)return toast('온라인에 연결하는 중이에요');
   const t=TABLES.find(x=>x.id===pvpTable);
@@ -1486,7 +1487,7 @@ function hostWrite(){ON.hg.ts=Date.now();ON.ref.child('g').set(JSON.parse(JSON.s
 function hostStart(){
   const seats=seatsOf();if(seats.length<2)return toast('2명 이상 있어야 시작할 수 있어요');
   if(seats.some(u=>u!==ON.uid&&!ON.players[u].ready))return toast('모두 준비해야 시작할 수 있어요');
-  const m=ON.meta,u=m.friendly?50:m.stake,rid=Date.now();
+  const m=ON.meta,u=freeRoom(m)?50:m.stake,rid=Date.now();
   const g={rid,game:m.game,seats,deck:hostDeck(),hands:{},stake:u,pot:u*seats.length,put:{},fold:{},allin:{},st:{}};
   seats.forEach(id=>{g.hands[id]=[];g.put[id]=u;g.st[id]='play';});
   if(m.game==='bj'){
@@ -1616,14 +1617,16 @@ function hostTick(){
 /* ===== 참가자 쪽 (돈은 각자 기기에서) ===== */
 function clientG(){
   const g=ON.g,m=ON.meta;if(!g||!m||!arr(g.seats).includes(ON.uid))return;
-  if(!ON.paid[g.rid]){ON.paid[g.rid]=true;ON.sel=-1;ON.res=null;if(!m.friendly){S.money-=g.stake;save();}}
+  if(!ON.paid[g.rid]){ON.paid[g.rid]=true;ON.sel=-1;ON.res=null;if(!freeRoom(m)){S.money-=g.stake;save();}}
   if(g.phase==='done'&&!ON.got[g.rid]){
     ON.got[g.rid]=true;
-    const base=(g.res.pay||{})[ON.uid]||0;
+    const town=isTown(m),nSeat=arr(g.seats).length,nWin=arr(g.res.win).length||1,won=arr(g.res.win).includes(ON.uid);
+    let base=(g.res.pay||{})[ON.uid]||0;
+    if(town)base=won&&!g.refund?50*nSeat/nWin:0;
     const mine=g.game==='bj'?arr(g.hands[ON.uid]):arr(((g.res.val||{})[ON.uid]||{}).cards);
     const avg=g.refund?1:mine.length?mine.reduce((a,c)=>a+myM(c),0)/mine.length:1;
-    const recv=Math.round(base*avg),put=(g.put||{})[ON.uid]||0,won=(g.res.win||[]).includes(ON.uid);
-    ON.res={base,avg,recv,profit:recv-put,won,refund:!!g.refund};
+    const recv=Math.round(base*avg),put=freeRoom(m)?0:(g.put||{})[ON.uid]||0;
+    ON.res={base,avg,recv,profit:recv-put,won,refund:!!g.refund,town,nSeat,nWin};
     if(!m.friendly){S.money+=recv;if(recv>put)S.st.big=Math.max(S.st.big,recv-put);}
     S.st.games++;save();
     if(won)setTimeout(()=>{party(m.friendly?'승리!':'+'+fmt(m.friendly?base:recv-put));const el=$('.res .gain');if(el&&!m.friendly)coinBurst(el,14)},200);
@@ -1636,11 +1639,11 @@ function onBet(t){
   let amt=0;
   if(t==='call')amt=toCall;else if(t==='bet'||t==='raise')amt=(g.cur||0)+u-rnd;else if(t==='allin')amt=pvpStack();
   if(amt>pvpStack())return toast('돈이 모자라요');
-  if(amt&&!m.friendly){S.money-=amt;save();}
-  if(m.friendly&&amt)ON.vchips[g.rid]=(ON.vchips[g.rid]??1000-u)-amt;
+  if(amt&&!freeRoom(m)){S.money-=amt;save();}
+  if(freeRoom(m)&&amt)ON.vchips[g.rid]=(ON.vchips[g.rid]??1000-u)-amt;
   sendAct(t,t==='allin'?amt:'');
 }
-const pvpStack=()=>{const g=ON.g;if(!ON.meta.friendly)return S.money;return ON.vchips[g.rid]??1000-g.stake};
+const pvpStack=()=>{const g=ON.g;if(!freeRoom(ON.meta))return S.money;return ON.vchips[g.rid]??1000-g.stake};
 
 /* ===== 화면 ===== */
 function onlinePanel(){
@@ -1648,10 +1651,10 @@ function onlinePanel(){
   if(ON.err==='offline')return `<div class="panel onl"><b>온라인 대전은 GitHub 버전에서 할 수 있어요</b><p class="mute">lotusloot.github.io/Card 에서 열면 친구와 방 코드로 대전할 수 있어요.</p></div>`;
   if(ON.err==='noconfig')return `<div class="panel onl"><b>아직 온라인 설정 전이에요</b><p class="mute">Firebase 설정값을 넣으면 열려요.</p></div>`;
   if(!ON.ok)return `<div class="panel onl"><b>온라인에 연결하는 중…</b></div>`;
-  const dx=dexAll(),st=TABLES.filter(t=>t.stake);
+  const dx=dexAll(),st=TABLES;
   return `<div class="panel onl">
     <div class="row" style="justify-content:space-between"><span>내 이름 <b>${esc(myName())}</b></span><button class="btn alt sm" data-a="modal" data-v="set">이름 바꾸기</button></div>
-    ${friendly?'<p class="mute" style="margin:8px 0 0">친선전은 돈을 걸지 않아요. 판돈은 연습용 칩이에요.</p>':`<div class="pvt">${st.map(t=>{const lk=dx<t.req;return `<button class="${pvpTable===t.id?'on':''}" data-a="pvp-table" data-v="${t.id}" ${lk?'disabled':''}><b>${t.name.replace(' 테이블','')}</b><small>${lk?`도감 ${t.req}장`:`판돈 ${fmt(t.stake)}`}</small></button>`}).join('')}</div>`}
+    ${friendly?'<p class="mute" style="margin:8px 0 0">친선전은 돈을 걸지 않아요. 판돈은 연습용 칩이에요.</p>':`<div class="pvt">${st.map(t=>{const lk=dx<t.req;return `<button class="${pvpTable===t.id?'on':''}" data-a="pvp-table" data-v="${t.id}" ${lk?'disabled':''}><b>${t.name.replace(' 테이블','')}</b><small>${lk?`도감 ${t.req}장`:t.stake?`판돈 ${fmt(t.stake)}`:'무료 · 이기면 50×인원'}</small></button>`}).join('')}</div>${pvpTable==='town'?'<p class="mute" style="margin:8px 0 0">동네는 연습 칩으로 해요. 져도 잃는 돈이 없고, 이기면 50 × 인원수를 건 것처럼 받아요.</p>':''}`}
     <div class="aisel" style="margin:10px 0 0">${[2,3,4].map(n=>`<button class="${pvpMax===n?'on':''}" data-a="pvp-max" data-v="${n}">최대 ${n}명</button>`).join('')}</div>
   </div>
   <button class="play" data-a="room-create" data-v="${friendly?1:0}" style="margin-top:12px"><b>방 만들기</b><small>${lobbyGame==='bj'?'블랙잭 · 21에 가까운 사람이 승리':'포커 · 베팅 포커'} · ${friendly?'친선전':TABLES.find(t=>t.id===pvpTable).name}</small></button>
@@ -1667,7 +1670,7 @@ function vRoom(){
   const g=ON.g,ps=ON.players,seats=seatsOf(),host=isHost(),me=ps[ON.uid]||{};
   const playing=g&&g.phase!=='done'&&arr(g.seats).includes(ON.uid);
   const t=TABLES.find(x=>x.id===m.table);
-  const head=`<section class="rhead"><div><span class="mute">방 코드</span><b class="rcode">${ON.code}</b></div><div class="rinfo"><b>${m.game==='bj'?'블랙잭':'포커'}</b><span>${m.friendly?'친선전 · 연습 칩':`${t.name} · 판돈 ${fmt(m.stake)}`}</span><span>${seats.length} / ${m.max}명</span></div><div class="row" style="gap:6px"><button class="btn alt sm" data-a="room-copy">코드 복사</button><button class="btn red sm" data-a="room-leave">나가기</button></div></section>`;
+  const head=`<section class="rhead"><div><span class="mute">방 코드</span><b class="rcode">${ON.code}</b></div><div class="rinfo"><b>${m.game==='bj'?'블랙잭':'포커'}</b><span>${m.friendly?'친선전 · 연습 칩':isTown(m)?`${t.name} · 무료 · 이기면 50×${seats.length}명`:`${t.name} · 판돈 ${fmt(m.stake)}`}</span><span>${seats.length} / ${m.max}명</span></div><div class="row" style="gap:6px"><button class="btn alt sm" data-a="room-copy">코드 복사</button><button class="btn red sm" data-a="room-leave">나가기</button></div></section>`;
   if(!playing){
     const list=`<div class="rplayers">${seats.map(id=>{const p=ps[id];return `<div class="rp ${p.ready||id===m.host?'rdy':''}"><span class="av" style="background:${['#ff8ad8','#7fe3ff','#ffd84d','#7dffa8'][seats.indexOf(id)%4]}">${esc(p.name).slice(0,1)}</span><b>${esc(p.name)}${id===ON.uid?' (나)':''}</b><small>${id===m.host?'방장':p.ready?'준비 완료':'대기 중'}</small></div>`}).join('')}${Array.from({length:Math.max(0,m.max-seats.length)},()=>'<div class="rp empty"><span class="av">?</span><b>빈 자리</b><small>코드를 알려 주세요</small></div>').join('')}</div>`;
     const canAfford=m.friendly||S.money>=m.stake;
@@ -1718,12 +1721,17 @@ function vPvpTable(over){
   let res='';
   if(done&&ON.res){
     const r=ON.res,calc=[];
-    if(r.refund)calc.push('모두 버스트 · 판돈 돌려받음');
-    else if(r.base){calc.push(`받은 판돈 ${fmt(r.base)}`);if(!m.friendly)calc.push(`내 카드 평균 배수 ×${nice(r.avg)}`);}
-    if(m.friendly)calc.push('친선전 · 돈은 그대로예요');
-    res=`<div class="res ${r.won?'win':r.refund?'draw':'lose'}"><h3>${r.won?'승리!':r.refund?'무승부':'패배'}</h3><div class="gain">${m.friendly?(r.won?'WIN':'—'):(r.profit>0?'+':'')+fmt(r.profit)}</div><ul class="calc">${calc.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
+    if(r.town){
+      if(r.won){calc.push(`동네: 50 × ${r.nSeat}명 기준${r.nWin>1?` ÷ ${r.nWin}명`:''} = ${fmt(r.base)}`);calc.push(`내 카드 평균 배수 ×${nice(r.avg)}`);}
+      else calc.push(r.refund?'모두 버스트 · 잃은 돈 없음':'동네 테이블 · 잃은 돈 없음');
+    }else{
+      if(r.refund)calc.push('모두 버스트 · 판돈 돌려받음');
+      else if(r.base){calc.push(`받은 판돈 ${fmt(r.base)}`);if(!m.friendly)calc.push(`내 카드 평균 배수 ×${nice(r.avg)}`);}
+      if(m.friendly)calc.push('친선전 · 돈은 그대로예요');
+    }
+    res=`<div class="res ${r.won?'win':r.refund?'draw':'lose'}"><h3>${r.won?'승리!':r.refund?'무승부':'패배'}</h3><div class="gain">${m.friendly||(r.town&&!r.won)?(r.won?'WIN':'—'):(r.profit>0?'+':'')+fmt(r.profit)}</div><ul class="calc">${calc.map(x=>`<li>${x}</li>`).join('')}</ul></div>`;
   }
-  return `<section class="game ${done&&ON.res?'over '+(ON.res.won?'win':'lose'):''}"><div class="gbar"><span><b>${bj?'블랙잭':'포커'}</b> · 사람 ${arr(g.seats).length}명</span><span>판돈 합계 <b>${fmt(g.pot)}</b></span>${bj?'':`<span>내가 건 돈 <b>${fmt((g.put||{})[ON.uid]||0)}</b></span>`}</div>
+  return `<section class="game ${done&&ON.res?'over '+(ON.res.won?'win':'lose'):''}"><div class="gbar"><span><b>${bj?'블랙잭':'포커'}</b> · 사람 ${arr(g.seats).length}명</span><span>판돈 합계 <b>${fmt(g.pot)}</b>${freeRoom(m)?' (연습 칩)':''}</span>${bj?'':`<span>내가 건 돈 <b>${fmt((g.put||{})[ON.uid]||0)}</b></span>`}</div>
     ${seatsH}${bj?'':'<div class="pile" style="justify-content:flex-end"><button class="btn alt sm" data-a="modal" data-v="hands">족보 보기</button></div>'}<div class="hand ${bj?'':'seven'}">${hand}</div>${center}<div class="note">${!done&&!bj&&g.log&&!myTurnBet()?esc(g.log)+(note?' · ':''):''}${note}</div>${extra}<div class="acts">${acts}</div>${res}</section>`;
 }
 
